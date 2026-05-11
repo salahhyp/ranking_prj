@@ -1,0 +1,104 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage{url}
+
+\title{Projet 7 -- Simulation d'un Google Bombing}
+\author{%
+  Nom Prénom 1 \and
+  Nom Prénom 2%
+}
+\date{Année universitaire 2025--2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+Le but de ce projet est d'étudier l'effet d'une attaque de type ``Google bombing'' sur l'algorithme de Pagerank. À partir d'un graphe du web fourni, on ajoute différentes structures de graphes d'attaquants autour d'une page cible et on observe l'évolution de sa probabilité dans la distribution stationnaire.
+
+\section{Modèle et algorithme de Pagerank}
+
+On note $G$ la matrice stochastique de la chaîne de Markov associée au graphe du web, construite à partir de la matrice d'adjacence et du coefficient de téléportation $\alpha$. Le Pagerank est obtenu par itération de puissance sur
+\[
+  x^{(k+1)} = x^{(k)} G,
+\]
+en partant d'une distribution initiale uniforme et en normalisant si nécessaire. L'algorithme s'arrête lorsque
+\[
+  \lVert x^{(k+1)} - x^{(k)} \rVert_1 < \varepsilon.
+\]
+
+Dans le code, le graphe est représenté par des listes de successeurs, et l'itération est réalisée par une double boucle sur les sommets et leurs voisins sortants.
+
+\section{Construction des graphes d'attaque}
+
+On choisit d'abord trois cibles possibles dans le graphe de base en fonction de leur Pagerank initial :
+\begin{itemize}
+  \item une page de forte pertinence (dans les meilleurs rangs) ;
+  \item une page de pertinence moyenne (autour de la médiane) ;
+  \item une page de pertinence faible (dans les rangs les plus bas avec un degré entrant non nul).
+\end{itemize}
+
+À partir de ces cibles, on ajoute des nouveaux sommets jouant le rôle d'attaquants selon trois structures :
+\begin{itemize}
+  \item \textbf{graphe complet} à $n$ sommets, tous les sommets attaquants forment un graphe complet orienté et pointent vers la cible ;
+  \item \textbf{anneau} à $n+1$ sommets, la cible et $n$ attaquants forment un cycle orienté ;
+  \item \textbf{sommets isolés} : $n$ nouveaux sommets n'ont qu'un lien sortant, vers la cible.
+\end{itemize}
+
+Pour chaque structure, on conserve les arcs du graphe de base et on ajoute uniquement les nouveaux sommets et leurs liens sortants vers la cible ou vers les autres attaquants.
+
+\section{Protocole expérimental}
+
+On considère plusieurs tailles d'attaque $n \in \{1, 5, 10, 20, 50, 100\}$, en vérifiant que le nombre de nouveaux sommets reste raisonnable par rapport au nombre de pages du graphe initial. Pour chaque graphe de base utilisé, on applique le protocole suivant :
+\begin{itemize}
+  \item calcul du Pagerank du graphe de base et choix des trois cibles ;
+  \item pour chaque type de cible (forte, moyenne, faible), pour chaque type d'attaque (complet, anneau, isolé) et pour chaque taille $n$ :
+  \begin{itemize}
+    \item construction du graphe étendu avec les attaquants ;
+    \item calcul du nouveau Pagerank ;
+    \item mesure du score de la cible, de son gain relatif et de la variation de son rang.
+  \end{itemize}
+\end{itemize}
+
+On dira qu'une attaque est \emph{efficace} si le score de Pagerank de la cible est au moins multiplié par un facteur donné (par exemple $2$). Cette définition est simple à mettre en oeuvre et permet de comparer les scénarios.
+
+\section{Résultats}
+
+On présente ici quelques courbes et tableaux illustrant l'effet des attaques. Les figures typiques sont :
+\begin{itemize}
+  \item gain relatif de Pagerank en fonction du nombre d'attaquants, pour un type de cible donné, avec une courbe par type de graphe d'attaque ;
+  \item variation du rang de la cible en fonction du nombre d'attaquants.
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig_gain_high.pdf}
+  \caption{Exemple de gain relatif pour une cible de forte pertinence.}
+\end{figure}
+
+On peut résumer les données dans un tableau indiquant, pour chaque configuration, si l'attaque est jugée efficace selon le critère choisi.
+
+\section{Discussion et règles empiriques}
+
+À partir des résultats numériques, on peut extraire quelques tendances générales, par exemple :
+\begin{itemize}
+  \item pour une taille d'attaque donnée, certaines structures (par exemple les sommets isolés ou le graphe complet) peuvent être plus efficaces que l'anneau ;
+  \item les pages déjà très bien classées peuvent nécessiter plus d'attaquants pour gagner encore en rang ;
+  \item on observe souvent des rendements décroissants lorsque le nombre d'attaquants devient trop grand.
+\end{itemize}
+
+Ces observations permettent de proposer des règles empiriques sur la forme des attaques les plus efficaces en fonction du type de cible.
+
+\section{Conclusion}
+
+Le projet a permis de mettre en place un code de calcul de Pagerank et de simuler plusieurs scénarios de Google bombing. Les expériences montrent que la structure du graphe des attaquants, la taille de l'attaque et le type de cible ont une influence nette sur le score final de Pagerank. Plusieurs pistes d'extension sont possibles, comme l'étude d'autres graphes du web ou la variation du paramètre $\alpha$.
+
+\end{document}
+
